@@ -337,7 +337,7 @@ class LongformerSelfAttention(nn.Module):
         sum_right = (columns + w + 1).clamp(max=band_size)
     
         for r in range(R + 1):
-            heat = heat + A[None, :, :] * coefficients[:, r, None]
+            heat = heat + A[None, :, :] * coefficients[:, r, None, None]
     
             if r == R:
                 break
