@@ -310,7 +310,7 @@ class LongformerSelfAttention(nn.Module):
         """
         w = self.attention_window
         R = self.heat_kernel_order
-        radius = w * R
+        radius = self.radius
         band_size = 2 * radius + 1
         dtype = torch.float32
     
