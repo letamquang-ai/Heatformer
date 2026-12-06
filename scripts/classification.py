@@ -370,7 +370,7 @@ def parse_args():
     parser.add_argument('--num_labels', default=-1, type=int,
         help='if -1, it automatically finds number of labels.'
         'for larger datasets precomute this and manually set')
-    parser.add_argument('--attention_window', default=64, type=int)
+    parser.add_argument('--attention_window', default=128, type=int)
     parser.add_argument('--heat_kernel', default=True, action='store_true')
     parser.add_argument('--heat_kernel_order', default=4, type=int)
     parser.add_argument('--theta', default=1/300, type=float)
