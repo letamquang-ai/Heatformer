@@ -163,8 +163,8 @@ class LongformerSelfAttention(nn.Module):
             if self.heat_kernel:
                 radius = self.attention_window * self.heat_kernel_order
                 attn_weights = sliding_chunks_matmul_qk(q, k, radius, padding_value=0)
-                heat_bias = self.compute_heat_kernel(seq_len, bsz, attn_weights.device)
-                attn_weights = attn_weights + 0.01 * heat_bias.permute(0, 2, 1, 3).to(attn_weights.dtype)
+                local_heat = self.compute_heat_kernel(seq_len, bsz, attn_weights.device)
+                attn_weights = attn_weights + 0.01 * local_heat.permute(0, 2, 1, 3).to(attn_weights.dtype)
             else:
                 attn_weights = sliding_chunks_matmul_qk(q, k, self.attention_window, padding_value=0)
         elif self.attention_mode == "sliding_chunks_no_overlap":
