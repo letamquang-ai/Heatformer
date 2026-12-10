@@ -357,9 +357,9 @@ class LongformerSelfAttention(nn.Module):
     
         # Handle the case where every token is global
         if n == 0:
-            decay = torch.exp(-theta * N)
+            decay = torch.exp(-theta * N / (N - 1))
             log_diag = torch.log1p((N - 1) * decay) - math.log(N)
-            log_offdiag = torch.log(-torch.expm1(-theta * N)) - math.log(N)
+            log_offdiag = torch.log(-torch.expm1(-theta * N / (N - 1))) - math.log(N)
     
             global_positions = torch.full((m,), -1, dtype=torch.long, device=device)
             _, slot_idx = selection_padding_mask_nonzeros
@@ -372,12 +372,12 @@ class LongformerSelfAttention(nn.Module):
             return log_heat
     
         # Heat-kernel coefficients
-        decay_global = torch.exp(-theta * N / n)
-        decay = torch.exp(-theta)
+        decay_global = torch.exp(-theta * N / (n * (N - 1)))
+        decay = torch.exp(-theta / (N - 1))
     
         a = 1 / N + (m - 1) / (m * N) * decay_global + n / (m * N) * decay
         b = 1 / N - 1 / (m * N) * decay_global + n / (m * N) * decay
-        c = -torch.expm1(-theta) / N
+        c = -torch.expm1(-theta / (N - 1)) / N
     
         # Map global slots to sequence positions
         global_positions = torch.full((m,), -1, dtype=torch.long, device=device)
