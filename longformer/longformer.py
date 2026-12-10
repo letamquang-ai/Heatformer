@@ -164,7 +164,7 @@ class LongformerSelfAttention(nn.Module):
         elif self.attention_mode == "sliding_chunks":
             if self.heat_kernel:
                 attn_weights = sliding_chunks_matmul_qk(q, k, self.radius, padding_value=0)
-                local_heat = self.compute_heat_kernel(seq_len, bsz, attn_weights.device)
+                local_heat = self.compute_heat_kernel(seq_len, attn_weights.device)
                 attn_weights = attn_weights + 0.005 * local_heat.permute(0, 2, 1, 3).to(attn_weights.dtype)
             else:
                 attn_weights = sliding_chunks_matmul_qk(q, k, self.attention_window, padding_value=0)
@@ -265,6 +265,9 @@ class LongformerSelfAttention(nn.Module):
             assert list(attn_weights.size()) == [bsz * self.num_heads, max_num_extra_indices_per_batch, seq_len]
 
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
+            if self.heat_kernel:
+                global_heat = self.compute_global_heat_kernel(seq_len, bsz, selection_padding_mask, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
+                attn_weights = attn_weights + 0.005 * global_heat.to(attn_weights.dtype)
             attn_weights[selection_padding_mask_zeros[0], :, selection_padding_mask_zeros[1], :] = -10000.0
             if key_padding_mask is not None:
                 attn_weights = attn_weights.masked_fill(
@@ -299,7 +302,7 @@ class LongformerSelfAttention(nn.Module):
         outputs = (context_layer, attn_weights) if output_attentions else (context_layer,)
         return outputs
 
-    def compute_heat_kernel(self, seq_len: int, batch_size: int, device: torch.device) -> torch.Tensor:
+    def compute_heat_kernel(self, seq_len: int, device: torch.device) -> torch.Tensor:
         """
         Computes log H_theta for the finite sequence graph.
     
@@ -348,4 +351,22 @@ class LongformerSelfAttention(nn.Module):
             A = (window_sum - A) / (2 * w) + A * (1.0 - degree_band / (2 * w))
             
         log_heat = heat.log().unsqueeze(0)
+        return log_heat
+
+    def compute_global_heat_kernel(self, seq_len, bsz, selection_padding_mask, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device):
+        N = seq_len
+        max_global = selection_padding_mask.size(1)
+        if N <= 1:
+            return torch.zeros(bsz, self.num_heads, max_global, N, device=device)
+        theta = F.relu(300 * self.theta_global).to(device=device, dtype=torch.float32)
+        decay = torch.exp(-theta * N / (N - 1))
+        log_diag = torch.log((1 + (N - 1) * decay) / N)
+        log_offdiag = torch.log((1 - decay).clamp_min(1e-30) / N)
+        global_positions = torch.full((bsz, max_global), -1, dtype=torch.long, device=device)
+        batch_idx, slot_idx = selection_padding_mask_nonzeros
+        _, global_pos = extra_attention_mask_nonzeros
+        global_positions[batch_idx, slot_idx] = global_pos
+        diagonal_mask = global_positions.unsqueeze(-1) == torch.arange(N, device=device)
+        log_heat = log_offdiag.view(1, self.num_heads, 1, 1).expand(bsz, self.num_heads, max_global, N).clone()
+        log_heat = log_heat.masked_fill(diagonal_mask.unsqueeze(1), log_diag.view(1, self.num_heads, 1, 1))
         return log_heat
