@@ -357,10 +357,10 @@ class LongformerSelfAttention(nn.Module):
         if seq_len <= 1:
             return torch.zeros(self.num_heads, max_num_global, seq_len, device=device)
         theta = F.relu(300 * self.theta_global)
-        decay = torch.exp(-theta * seq_len / (seq_len - 1))
-        log_diag = torch.log((1 + (seq_len - 1) * decay) / seq_len)
-        log_offdiag = torch.log((1 - decay) / seq_len)
-        global_positions = torch.full((max_num_global,), -1, dtype=torch.float32, device=device)
+        decay = torch.exp(-theta * seq_len)
+        log_diag = torch.log1p((seq_len - 1) * decay) - math.log(seq_len)
+        log_offdiag = torch.log(-torch.expm1(-theta * seq_len)) - math.log(seq_len)
+        global_positions = torch.full((max_num_global,), -1, dtype=torch.long, device=device)
         _, slot_idx = selection_padding_mask_nonzeros
         _, global_pos = extra_attention_mask_nonzeros
         global_positions[slot_idx] = global_pos
