@@ -328,7 +328,7 @@ class LongformerSelfAttention(nn.Module):
         theta = F.relu(300 * self.theta).float().clamp_min(1e-6)
         orders = torch.arange(R + 1, device=device, dtype=torch.float32)
         log_coefficients = orders * theta.log()[:, None] - torch.lgamma(orders + 1)
-        coefficients = torch.softmax(log_coefficients, dim=-1)
+        coefficients = log_coefficients.exp()
     
         columns = torch.arange(band_size, device=device)
         sum_left = (columns - w).clamp(min=0)
