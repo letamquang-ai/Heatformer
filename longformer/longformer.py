@@ -267,7 +267,7 @@ class LongformerSelfAttention(nn.Module):
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
             if self.heat_kernel:
                 global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
-                attn_weights = attn_weights + 0.005 * global_heat.unsqueeze(0).to(attn_weights.dtype)
+                attn_weights = attn_weights + 0.005 * global_heat.to(attn_weights.dtype)
             attn_weights[selection_padding_mask_zeros[0], :, selection_padding_mask_zeros[1], :] = -10000.0
             if key_padding_mask is not None:
                 attn_weights = attn_weights.masked_fill(
@@ -369,4 +369,4 @@ class LongformerSelfAttention(nn.Module):
             is_diagonal[None],
             log_diag[:, None, None],
             log_offdiag[:, None, None]
-        )
+        ).unsqueeze(0)
