@@ -343,50 +343,30 @@ class LongformerSelfAttention(nn.Module):
         return log_heat
 
     def compute_global_heat_kernel(
-        self, seq_len: int, max_num_global: int,
-        selection_padding_mask_nonzeros, extra_attention_mask_nonzeros,
-        device: torch.device,
-    ) -> torch.Tensor:
+            self, seq_len: int, max_num_global: int,
+            selection_padding_mask_nonzeros, extra_attention_mask_nonzeros,
+            device: torch.device
+        ) -> torch.Tensor:
         N, m = seq_len, max_num_global
     
         if N <= 1 or m <= 0:
             return torch.zeros(self.num_heads, m, N, device=device)
     
-        theta = F.relu(300 * self.theta_global)
-        n = N - m
-
+        theta = F.relu(300 * self.theta_global).clamp_min(1e-6)
+        rate = theta * N / (N - 1)
+    
+        log_diag = torch.log1p((N - 1) * torch.exp(-rate)) - math.log(N)
+        log_offdiag = torch.log(-torch.expm1(-rate)) - math.log(N)
+    
         global_positions = torch.full((m,), -1, dtype=torch.long, device=device)
         _, slot_idx = selection_padding_mask_nonzeros
         _, global_pos = extra_attention_mask_nonzeros
         global_positions[slot_idx] = global_pos
     
-        # Handle the case where every token is global
-        if n == 0:
-            decay = torch.exp(-theta * N / (N - 1))
-            log_diag = torch.log1p((N - 1) * decay) - math.log(N)
-            log_offdiag = torch.log(-torch.expm1(-theta * N / (N - 1))) - math.log(N)            
+        is_diagonal = global_positions[:, None] == torch.arange(N, device=device)
     
-            diagonal_mask = global_positions.unsqueeze(-1) == torch.arange(N, device=device)
-            log_heat = log_offdiag[:, None, None].expand(self.num_heads, m, N).clone()
-            log_heat = log_heat.masked_fill(diagonal_mask.unsqueeze(0), log_diag[:, None, None])
-            return log_heat
-    
-        # Heat-kernel coefficients
-        decay_global = torch.exp(-theta * N / (n * (N - 1)))
-        decay = torch.exp(-theta / (N - 1))
-    
-        a = 1 / N + (m - 1) / (m * N) * decay_global + n / (m * N) * decay
-        b = 1 / N - 1 / (m * N) * decay_global + n / (m * N) * decay
-        c = -torch.expm1(-theta / (N - 1)) / N
-    
-        positions = torch.arange(N, device=device)
-        is_global = torch.zeros(N, dtype=torch.bool, device=device)
-        is_global[global_positions] = True
-        is_diagonal = global_positions.unsqueeze(-1) == positions
-    
-        # Construct heat kernel in log space
-        log_heat = torch.log(c)[:, None, None].expand(self.num_heads, m, N).clone()
-        log_heat = log_heat.masked_fill(is_global[None, None, :], torch.log(b)[:, None, None])
-        log_heat = log_heat.masked_fill(is_diagonal[None, :, :], torch.log(a)[:, None, None])
-    
-        return log_heat
+        return torch.where(
+            is_diagonal[None],
+            log_diag[:, None, None],
+            log_offdiag[:, None, None]
+        )
