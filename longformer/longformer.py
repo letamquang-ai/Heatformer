@@ -354,18 +354,17 @@ class LongformerSelfAttention(nn.Module):
         return log_heat
 
     def compute_global_heat_kernel(self, seq_len: int, max_num_global: int, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device: torch.device) -> torch.Tensor:
-        N = seq_len
-        if N <= 1:
-            return torch.zeros(self.num_heads, max_num_global, N, device=device)
-        theta = F.relu(300 * self.theta_global).to(device=device, dtype=torch.float32)
-        decay = torch.exp(-theta * N / (N - 1))
-        log_diag = torch.log((1 + (N - 1) * decay) / N)
-        log_offdiag = torch.log(((1 - decay) / N).clamp_min(1e-30))
+        if seq_len <= 1:
+            return torch.zeros(self.num_heads, max_num_global, seq_len, device=device)
+        theta = F.relu(300 * self.theta_global)
+        decay = torch.exp(-theta * seq_len / (seq_len - 1))
+        log_diag = torch.log((1 + (seq_len - 1) * decay) / seq_len)
+        log_offdiag = torch.log(((1 - decay) / seq_len).clamp_min(1e-30))
         global_positions = torch.full((max_num_global,), -1, dtype=torch.long, device=device)
         _, slot_idx = selection_padding_mask_nonzeros
         _, global_pos = extra_attention_mask_nonzeros
         global_positions[slot_idx] = global_pos
-        diagonal_mask = global_positions.unsqueeze(-1) == torch.arange(N, device=device)
-        log_heat = log_offdiag[:, None, None].expand(self.num_heads, max_num_global, N).clone()
+        diagonal_mask = global_positions.unsqueeze(-1) == torch.arange(seq_len, device=device)
+        log_heat = log_offdiag[:, None, None].expand(self.num_heads, max_num_global, seq_len).clone()
         log_heat = log_heat.masked_fill(diagonal_mask.unsqueeze(0), log_diag[:, None, None])
         return log_heat
