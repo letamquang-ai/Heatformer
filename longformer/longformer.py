@@ -304,10 +304,8 @@ class LongformerSelfAttention(nn.Module):
 
     def compute_heat_kernel(self, seq_len: int, device: torch.device) -> torch.Tensor:
         """
-        Computes log H_theta for the finite sequence graph.
-    
-        The graph connects positions i,j if 0 < |i-j| <= w.
-        P = I - L/(2w).
+        Log of the truncated heat kernel exp(-theta * L / (2w)) on the graph
+        connecting i, j if 0 < |i-j| <= w, with P = I - L/(2w).
     
         Returns:
             Tensor of shape [1, num_heads, seq_len, 2*radius+1].
@@ -316,31 +314,39 @@ class LongformerSelfAttention(nn.Module):
         R = self.heat_kernel_order
         radius = self.radius
         band_size = 2 * radius + 1
+    
         positions = torch.arange(seq_len, device=device)
         offsets = torch.arange(-radius, radius + 1, device=device)
         absolute_positions = positions[:, None] + offsets[None, :]
         in_bounds = (absolute_positions >= 0) & (absolute_positions < seq_len)
-        safe_positions = absolute_positions.clamp(min=0, max=seq_len - 1)
+        safe_positions = absolute_positions.clamp(0, seq_len - 1)
+    
         degree = (positions + w + 1).clamp(max=seq_len) - (positions - w).clamp(min=0) - 1
-        degree_band = degree[safe_positions]
-        A = torch.zeros(seq_len, band_size, device=device, dtype=torch.float32)
-        A[:, radius] = 1.0
-        theta = F.relu(300 * self.theta)
+        stay = 1.0 - degree[safe_positions].float() / (2 * w)
+    
+        # Poisson weights, renormalized over orders 0..R
+        theta = F.relu(300 * self.theta).float().clamp_min(1e-6)
         orders = torch.arange(R + 1, device=device, dtype=torch.float32)
-        coefficients = torch.exp(-theta[:, None] + orders[None, :] * theta.log()[:, None] - torch.lgamma(orders + 1)[None, :])
-        heat = torch.zeros(self.num_heads, seq_len, band_size, device=device, dtype=torch.float32)
+        log_coefficients = orders * theta.log()[:, None] - torch.lgamma(orders + 1)
+        coefficients = torch.softmax(log_coefficients, dim=-1)
+    
         columns = torch.arange(band_size, device=device)
         sum_left = (columns - w).clamp(min=0)
         sum_right = (columns + w + 1).clamp(max=band_size)
-        for r in range(R + 1):
-            heat = heat + A[None, :, :] * coefficients[:, r, None, None]
-            if r == R:
-                break
+    
+        # A holds the band of P^r, starting from the identity
+        A = torch.zeros(seq_len, band_size, device=device, dtype=torch.float32)
+        A[:, radius] = 1.0
+        heat = coefficients[:, 0, None, None] * A
+    
+        for r in range(1, R + 1):
             cumulative = F.pad(A.cumsum(dim=-1), (1, 0))
             window_sum = cumulative[:, sum_right] - cumulative[:, sum_left]
-            A = (window_sum - A) / (2 * w) + A * (1.0 - degree_band / (2 * w))
-        log_heat = heat.log().unsqueeze(0)
-        return log_heat
+            A = (window_sum - A) / (2 * w) + A * stay
+            A = A.clamp_min(0.0) * in_bounds  # remove round-off and leakage
+            heat = heat + coefficients[:, r, None, None] * A
+    
+        return heat.clamp_min(torch.finfo(heat.dtype).tiny).log().unsqueeze(0)
 
     def compute_global_heat_kernel(
             self, seq_len: int, max_num_global: int,
