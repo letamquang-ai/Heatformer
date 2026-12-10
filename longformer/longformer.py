@@ -88,6 +88,7 @@ class LongformerSelfAttention(nn.Module):
             assert self.heat_kernel_order > 0
             self.radius = self.attention_window * self.heat_kernel_order
             self.theta = nn.Parameter(torch.full((self.num_heads,), config.theta), requires_grad=True)
+            self.theta_global = nn.Parameter(torch.full((self.num_heads,), config.theta), requires_grad=True)
         else:
             self.register_parameter("theta", None)
 
@@ -261,6 +262,15 @@ class LongformerSelfAttention(nn.Module):
             k = k.contiguous().view(-1, bsz * self.num_heads, self.head_dim).transpose(0, 1)  # bsz * self.num_heads, seq_len, head_dim)
             v = v.contiguous().view(-1, bsz * self.num_heads, self.head_dim).transpose(0, 1)  # bsz * self.num_heads, seq_len, head_dim)
             attn_weights = torch.bmm(q, k.transpose(1, 2))
+            if self.heat_kernel:
+                # Only R=1: immediate neighbors
+                global_heat_bias = self.compute_global_heat_kernel(
+                    seq_len=seq_len,
+                    global_indices=extra_attention_mask_nonzeros,
+                    device=attn_weights.device
+                )
+            
+                attn_weights = attn_weights + 0.005 * global_heat_bias
             assert list(attn_weights.size()) == [bsz * self.num_heads, max_num_extra_indices_per_batch, seq_len]
 
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
