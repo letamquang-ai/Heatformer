@@ -316,40 +316,29 @@ class LongformerSelfAttention(nn.Module):
         R = self.heat_kernel_order
         radius = self.radius
         band_size = 2 * radius + 1
-        dtype = torch.float32
-    
         positions = torch.arange(seq_len, device=device)
         offsets = torch.arange(-radius, radius + 1, device=device)
         absolute_positions = positions[:, None] + offsets[None, :]
         in_bounds = (absolute_positions >= 0) & (absolute_positions < seq_len)
         safe_positions = absolute_positions.clamp(min=0, max=seq_len - 1)
-    
         degree = (positions + w + 1).clamp(max=seq_len) - (positions - w).clamp(min=0) - 1
         degree_band = degree[safe_positions]
-    
-        A = torch.zeros(seq_len, band_size, device=device, dtype=dtype)
+        A = torch.zeros(seq_len, band_size, device=device, dtype=torch.float32)
         A[:, radius] = 1.0
-    
         theta = F.relu(300 * self.theta)
-        orders = torch.arange(R + 1, device=device, dtype=dtype)
+        orders = torch.arange(R + 1, device=device, dtype=torch.float32)
         coefficients = torch.exp(-theta[:, None] + orders[None, :] * theta.log()[:, None] - torch.lgamma(orders + 1)[None, :])
-    
-        heat = torch.zeros(self.num_heads, seq_len, band_size, device=device, dtype=dtype)
-    
+        heat = torch.zeros(self.num_heads, seq_len, band_size, device=device, dtype=torch.float32)
         columns = torch.arange(band_size, device=device)
         sum_left = (columns - w).clamp(min=0)
         sum_right = (columns + w + 1).clamp(max=band_size)
-    
         for r in range(R + 1):
             heat = heat + A[None, :, :] * coefficients[:, r, None, None]
-    
             if r == R:
                 break
-    
             cumulative = F.pad(A.cumsum(dim=-1), (1, 0))
             window_sum = cumulative[:, sum_right] - cumulative[:, sum_left]
             A = (window_sum - A) / (2 * w) + A * (1.0 - degree_band / (2 * w))
-            
         log_heat = heat.log().unsqueeze(0)
         return log_heat
 
