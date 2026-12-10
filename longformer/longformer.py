@@ -353,7 +353,7 @@ class LongformerSelfAttention(nn.Module):
         log_heat = heat.log().unsqueeze(0)
         return log_heat
 
-    def compute_global_heat_kernel(self, seq_len, max_num_global, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device):
+    def compute_global_heat_kernel(self, seq_len: int, max_num_global: int, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device: torch.device) -> torch.Tensor:
         N = seq_len
         if N <= 1:
             return torch.zeros(self.num_heads, max_num_global, N, device=device)
