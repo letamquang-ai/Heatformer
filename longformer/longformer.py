@@ -266,8 +266,8 @@ class LongformerSelfAttention(nn.Module):
 
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
             if self.heat_kernel:
-                global_heat = self.compute_global_heat_kernel(seq_len, bsz, selection_padding_mask, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
-                attn_weights = attn_weights + 0.005 * global_heat.to(attn_weights.dtype)
+                global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
+                attn_weights = attn_weights + 0.005 * global_heat.unsqueeze(0).to(attn_weights.dtype)
             attn_weights[selection_padding_mask_zeros[0], :, selection_padding_mask_zeros[1], :] = -10000.0
             if key_padding_mask is not None:
                 attn_weights = attn_weights.masked_fill(
@@ -353,20 +353,19 @@ class LongformerSelfAttention(nn.Module):
         log_heat = heat.log().unsqueeze(0)
         return log_heat
 
-    def compute_global_heat_kernel(self, seq_len, bsz, selection_padding_mask, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device):
+    def compute_global_heat_kernel(self, seq_len, max_num_global, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, device):
         N = seq_len
-        max_global = selection_padding_mask.size(1)
         if N <= 1:
-            return torch.zeros(bsz, self.num_heads, max_global, N, device=device)
+            return torch.zeros(self.num_heads, max_num_global, N, device=device)
         theta = F.relu(300 * self.theta_global).to(device=device, dtype=torch.float32)
         decay = torch.exp(-theta * N / (N - 1))
         log_diag = torch.log((1 + (N - 1) * decay) / N)
-        log_offdiag = torch.log((1 - decay).clamp_min(1e-30) / N)
-        global_positions = torch.full((bsz, max_global), -1, dtype=torch.long, device=device)
-        batch_idx, slot_idx = selection_padding_mask_nonzeros
+        log_offdiag = torch.log(((1 - decay) / N).clamp_min(1e-30))
+        global_positions = torch.full((max_num_global,), -1, dtype=torch.long, device=device)
+        _, slot_idx = selection_padding_mask_nonzeros
         _, global_pos = extra_attention_mask_nonzeros
-        global_positions[batch_idx, slot_idx] = global_pos
+        global_positions[slot_idx] = global_pos
         diagonal_mask = global_positions.unsqueeze(-1) == torch.arange(N, device=device)
-        log_heat = log_offdiag.view(1, self.num_heads, 1, 1).expand(bsz, self.num_heads, max_global, N).clone()
-        log_heat = log_heat.masked_fill(diagonal_mask.unsqueeze(1), log_diag.view(1, self.num_heads, 1, 1))
+        log_heat = log_offdiag[:, None, None].expand(self.num_heads, max_num_global, N).clone()
+        log_heat = log_heat.masked_fill(diagonal_mask.unsqueeze(0), log_diag[:, None, None])
         return log_heat
