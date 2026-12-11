@@ -304,8 +304,9 @@ class LongformerSelfAttention(nn.Module):
 
     def compute_heat_kernel(self, seq_len: int, device: torch.device) -> torch.Tensor:
         """
-        Log of the truncated heat kernel exp(-theta * L / (2w)) on the graph
-        connecting i, j if 0 < |i-j| <= w, with P = I - L/(2w).
+        Log of the order-R truncation of the heat kernel
+        exp(-theta * L / (2w)) = exp(-theta) * exp(theta * P), with P = I - L/(2w),
+        on the graph connecting i, j if 0 < |i-j| <= w.
     
         Returns:
             Tensor of shape [1, num_heads, seq_len, 2*radius+1].
@@ -324,10 +325,14 @@ class LongformerSelfAttention(nn.Module):
         degree = (positions + w + 1).clamp(max=seq_len) - (positions - w).clamp(min=0) - 1
         stay = 1.0 - degree[safe_positions].float() / (2 * w)
     
-        # Poisson weights, renormalized over orders 0..R
+        # Poisson weights exp(-theta) * theta^r / r!, for r = 0..R
         theta = F.relu(300 * self.theta).float().clamp_min(1e-6)
         orders = torch.arange(R + 1, device=device, dtype=torch.float32)
-        log_coefficients = orders * theta.log()[:, None] - torch.lgamma(orders + 1)
+        log_coefficients = (
+            orders * theta.log()[:, None]
+            - torch.lgamma(orders + 1)
+            - theta[:, None]
+        )
         coefficients = log_coefficients.exp()
     
         columns = torch.arange(band_size, device=device)
