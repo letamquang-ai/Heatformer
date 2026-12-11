@@ -85,6 +85,7 @@ class LongformerSelfAttention(nn.Module):
         self.heat_kernel_order = config.heat_kernel_order
         
         if self.heat_kernel:
+            assert self.attention_mode == 'sliding_chunks'
             assert self.heat_kernel_order > 0
             self.radius = self.attention_window * self.heat_kernel_order
             self.theta = nn.Parameter(torch.full((self.num_heads,), config.theta), requires_grad=True)
