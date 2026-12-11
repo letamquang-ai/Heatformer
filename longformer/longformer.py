@@ -165,7 +165,7 @@ class LongformerSelfAttention(nn.Module):
             if self.heat_kernel:
                 attn_weights = sliding_chunks_matmul_qk(q, k, self.radius, padding_value=0)
                 local_heat = self.compute_heat_kernel(seq_len, attn_weights.device)
-                attn_weights = attn_weights + 0.005 * local_heat.permute(0, 2, 1, 3).to(attn_weights.dtype)
+                attn_weights = attn_weights + 0.005 * local_heat.to(attn_weights.dtype)
             else:
                 attn_weights = sliding_chunks_matmul_qk(q, k, self.attention_window, padding_value=0)
         elif self.attention_mode == "sliding_chunks_no_overlap":
@@ -266,7 +266,8 @@ class LongformerSelfAttention(nn.Module):
 
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
             if self.heat_kernel:
-                global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch, selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
+                global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch, 
+                                    selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
                 attn_weights = attn_weights + 0.005 * global_heat.to(attn_weights.dtype)
             attn_weights[selection_padding_mask_zeros[0], :, selection_padding_mask_zeros[1], :] = -10000.0
             if key_padding_mask is not None:
@@ -309,7 +310,7 @@ class LongformerSelfAttention(nn.Module):
         on the graph connecting i, j if 0 < |i-j| <= w.
     
         Returns:
-            Tensor of shape [1, num_heads, seq_len, 2*radius+1].
+            Tensor of shape [1, seq_len, num_heads, 2*radius+1].
         """
         w = self.attention_window
         R = self.heat_kernel_order
@@ -342,14 +343,14 @@ class LongformerSelfAttention(nn.Module):
         # A holds the band of P^r, starting from the identity
         A = torch.zeros(seq_len, band_size, device=device, dtype=torch.float32)
         A[:, radius] = 1.0
-        heat = coefficients[:, 0, None, None] * A
+        heat = coefficients[:, 0, None] * A[:, None, :]
     
         for r in range(1, R + 1):
             cumulative = F.pad(A.cumsum(dim=-1), (1, 0))
             window_sum = cumulative[:, sum_right] - cumulative[:, sum_left]
             A = (window_sum - A) / (2 * w) + A * stay
             A = A.clamp_min(0.0) * in_bounds  # remove round-off and leakage
-            heat = heat + coefficients[:, r, None, None] * A
+            heat = heat + coefficients[:, r, None] * A[:, None, :]
     
         return heat.clamp_min(torch.finfo(heat.dtype).tiny).log().unsqueeze(0)
 
