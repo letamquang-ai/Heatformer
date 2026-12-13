@@ -92,7 +92,7 @@ def collate_fn(batch):
     input_ids = torch.nn.utils.rnn.pad_sequence(input_ids, batch_first=True, padding_value=pad_token_id)  # pad input using pad_token_id
     attention_mask = (input_ids != pad_token_id)
     labels = torch.stack(labels)
-    return input_ids, attention_mask, labels
+    return input_ids, attention_mask.long(), labels
 
 
 class ClassificationDataset(Dataset):
