@@ -210,6 +210,11 @@ class LongformerSelfAttention(nn.Module):
             selected_k[selection_padding_mask_nonzeros] = k[extra_attention_mask_nonzeros]
             # (bsz, seq_len, num_heads, max_num_extra_indices_per_batch)
             selected_attn_weights = torch.einsum('blhd,bshd->blhs', (q, selected_k))
+            if self.heat_kernel:
+                global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch,
+                                    selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, selected_attn_weights.device)
+                global_heat_in = global_heat.squeeze(0).permute(2, 0, 1)            
+                selected_attn_weights = selected_attn_weights + 0.005 * global_heat_in.to(selected_attn_weights.dtype)
             selected_attn_weights[selection_padding_mask_zeros[0], :, :, selection_padding_mask_zeros[1]] = -10000
             # concat to attn_weights
             # (bsz, seq_len, num_heads, extra attention count + 2*window+1)
@@ -267,8 +272,6 @@ class LongformerSelfAttention(nn.Module):
 
             attn_weights = attn_weights.view(bsz, self.num_heads, max_num_extra_indices_per_batch, seq_len)
             if self.heat_kernel:
-                global_heat = self.compute_global_heat_kernel(seq_len, max_num_extra_indices_per_batch, 
-                                    selection_padding_mask_nonzeros, extra_attention_mask_nonzeros, attn_weights.device)
                 attn_weights = attn_weights + 0.005 * global_heat.to(attn_weights.dtype)
             attn_weights[selection_padding_mask_zeros[0], :, selection_padding_mask_zeros[1], :] = -10000.0
             if key_padding_mask is not None:
