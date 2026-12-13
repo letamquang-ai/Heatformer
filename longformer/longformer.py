@@ -356,7 +356,7 @@ class LongformerSelfAttention(nn.Module):
             A = A.clamp_min(0.0) * in_bounds  # remove round-off and leakage
             heat = heat + coefficients[:, r, None] * A[:, None, :]
     
-        return heat.clamp_min(torch.finfo(heat.dtype).tiny).log().unsqueeze(0)
+        return heat.clamp_min(torch.finfo(heat.dtype).tiny).log()
 
     def compute_global_heat_kernel(
             self, seq_len: int, max_num_global: int,
@@ -385,4 +385,4 @@ class LongformerSelfAttention(nn.Module):
             is_diagonal[None],
             log_diag[:, None, None],
             log_offdiag[:, None, None]
-        ).unsqueeze(0)
+        )
