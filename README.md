@@ -61,7 +61,7 @@ therefore, it is suitable for finetuning on downstream tasks but not a good choi
 2. Install environment and code
 
     ```bash
-    conda create --name longformer python=3.7
+    conda create -y -n heatformer python=3.7
     conda activate heatformer
     conda install cudatoolkit=10.0
     pip install git+https://github.com/letamquang-ai/Heatformer.git
