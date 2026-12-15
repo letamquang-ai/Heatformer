@@ -281,7 +281,7 @@ class Summarizer(pl.LightningModule):
                             help="Path to the checkpoint directory or model name")
         parser.add_argument("--tokenizer", type=str, default='longformer-encdec-large-16384')
         parser.add_argument("--no_progress_bar", action='store_true', help="no progress bar. Good for printing")
-        parser.add_argument("--fp32", type=bool, default=True, help="default is fp16")
+        parser.add_argument("--fp32", type=bool, default=True, help="default is fp32")
         parser.add_argument("--debug", action='store_true', help="debug run")
         parser.add_argument("--resume_ckpt", type=str, default=None, help="Path of a checkpoint to resume from")
         parser.add_argument("--from_pretrained", type=str, default=None,
