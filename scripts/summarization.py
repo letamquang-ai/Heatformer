@@ -292,6 +292,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--attention_window", type=int, default=256, help="Attention window")
         parser.add_argument("--heat_kernel", type=bool, default=True)
         parser.add_argument("--heat_kernel_order", type=int, default=4)
+        parser.add_argument("--theta", type=int, default=1/300)
         parser.add_argument("--label_smoothing", type=float, default=0.0, required=False)
         parser.add_argument("--adafactor", action='store_true', help="Use adafactor optimizer")
 
