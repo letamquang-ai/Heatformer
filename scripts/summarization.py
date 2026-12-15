@@ -278,7 +278,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--no_progress_bar", action='store_true', help="no progress bar. Good for printing")
         parser.add_argument("--fp32", default=True, help="default is fp32")
         parser.add_argument("--debug", action='store_true', help="debug run")
-        parser.add_argument("--resume_ckpt", type=str, help="Path of a checkpoint to resume from")
+        parser.add_argument("--resume_ckpt", type=str, default=None, help="Path of a checkpoint to resume from")
         parser.add_argument("--from_pretrained", type=str, default=None,
                             help="Path to a checkpoint to load model weights but not training state")
         parser.add_argument('--grad_ckpt', type=bool, default=True, help='Enable gradient checkpointing to save memory')
