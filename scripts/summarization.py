@@ -110,6 +110,8 @@ class Summarizer(pl.LightningModule):
             attention_mask[:, 0] = 2  # global attention on one token for all model params to be used, which is important for gradient checkpointing to work
             if self.args.attention_mode == 'sliding_chunks':
                 half_padding_mod = self.model.config.attention_window[0]
+                if self.args.heat_kernel:
+                    half_padding_mod *= self.args.heat_kernel_order
             elif self.args.attention_mode == 'sliding_chunks_no_overlap':
                 half_padding_mod = self.model.config.attention_window[0] / 2
             else:
