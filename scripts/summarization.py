@@ -262,7 +262,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--warmup", type=int, default=1000, help="Number of warmup steps")
         parser.add_argument("--lr", type=float, default=3e-5, help="Maximum learning rate")
         parser.add_argument("--val_every", type=float, default=1.0, help="Number of training steps between validations")
-        parser.add_argument("--val_percent_check", default=1.00, type=float, help='Percent of validation data used')
+        parser.add_argument("--val_percent_check", type=float, default=1.00, help='Percent of validation data used')
         parser.add_argument("--num_workers", type=int, default=16, help="Number of data loader workers")
         parser.add_argument("--seed", type=int, default=42, help="Seed")
         parser.add_argument("--epochs", type=int, default=16, help="Number of epochs")
@@ -276,7 +276,7 @@ class Summarizer(pl.LightningModule):
                             help="Path to the checkpoint directory or model name")
         parser.add_argument("--tokenizer", type=str, default='facebook/bart-large')
         parser.add_argument("--no_progress_bar", action='store_true', help="no progress bar. Good for printing")
-        parser.add_argument("--fp32", default=True, help="default is fp32")
+        parser.add_argument("--fp32", type=bool, default=False, help="default is fp16")
         parser.add_argument("--debug", action='store_true', help="debug run")
         parser.add_argument("--resume_ckpt", type=str, default=None, help="Path of a checkpoint to resume from")
         parser.add_argument("--from_pretrained", type=str, default=None,
