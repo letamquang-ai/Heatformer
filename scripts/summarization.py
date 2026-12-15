@@ -281,7 +281,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--resume_ckpt", type=str, help="Path of a checkpoint to resume from")
         parser.add_argument("--from_pretrained", type=str, default=None,
                             help="Path to a checkpoint to load model weights but not training state")
-        parser.add_argument('--grad_ckpt', action='store_true', help='Enable gradient checkpointing to save memory')
+        parser.add_argument('--grad_ckpt', type=bool, default=True, help='Enable gradient checkpointing to save memory')
         parser.add_argument("--attention_dropout", type=float, default=0.1, help="attention dropout")
         parser.add_argument("--attention_mode", type=str, default='sliding_chunks', help="Longformer attention mode")
         parser.add_argument("--attention_window", type=int, default=128, help="Attention window")
