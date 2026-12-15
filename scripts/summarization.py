@@ -333,7 +333,7 @@ def main(args):
 
     args.dataset_size = 203037  # hardcode dataset size. Needed to compute number of steps for the lr scheduler
 
-    trainer = pl.Trainer(gpus=args.gpus, distributed_backend='ddp' if torch.cuda.is_available() else None,
+    trainer = pl.Trainer(gpus=args.gpus, distributed_backend='ddp' if args.gpus > 1 else None,
                          track_grad_norm=-1,
                          max_epochs=args.epochs if not args.debug else 100,
                          max_steps=None if not args.debug else 1,
