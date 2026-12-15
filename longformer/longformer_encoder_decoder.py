@@ -17,7 +17,8 @@ class LongformerEncoderDecoderForConditionalGeneration(BartForConditionalGenerat
 class LongformerEncoderDecoderConfig(BartConfig):
     def __init__(self, attention_window: List[int] = None, attention_dilation: List[int] = None,
                  autoregressive: bool = False, attention_mode: str = 'sliding_chunks',
-                 gradient_checkpointing: bool = False, **kwargs):
+                 gradient_checkpointing: bool = False, heat_kernel: bool = False,
+                 heat_kernel_order: int = 1, theta: float = 1e-6, **kwargs):
         """
         Args:
             attention_window: list of attention window sizes of length = number of layers.
@@ -36,6 +37,9 @@ class LongformerEncoderDecoderConfig(BartConfig):
         self.autoregressive = autoregressive
         self.attention_mode = attention_mode
         self.gradient_checkpointing = gradient_checkpointing
+        self.heat_kernel = heat_kernel
+        self.heat_kernel_order = heat_kernel_order
+        self.theta = theta
         assert self.attention_mode in ['tvm', 'sliding_chunks', 'n2']
 
 
