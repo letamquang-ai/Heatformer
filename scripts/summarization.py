@@ -260,12 +260,12 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--gpus", type=int, default=-1,
                             help="Number of gpus. 0 for CPU")
         parser.add_argument("--warmup", type=int, default=1000, help="Number of warmup steps")
-        parser.add_argument("--lr", type=float, default=0.00003, help="Maximum learning rate")
+        parser.add_argument("--lr", type=float, default=3e-5, help="Maximum learning rate")
         parser.add_argument("--val_every", type=float, default=1.0, help="Number of training steps between validations")
         parser.add_argument("--val_percent_check", default=1.00, type=float, help='Percent of validation data used')
-        parser.add_argument("--num_workers", type=int, default=0, help="Number of data loader workers")
-        parser.add_argument("--seed", type=int, default=1234, help="Seed")
-        parser.add_argument("--epochs", type=int, default=5, help="Number of epochs")
+        parser.add_argument("--num_workers", type=int, default=16, help="Number of data loader workers")
+        parser.add_argument("--seed", type=int, default=42, help="Seed")
+        parser.add_argument("--epochs", type=int, default=16, help="Number of epochs")
         parser.add_argument("--disable_checkpointing", action='store_true', help="No logging or checkpointing")
         parser.add_argument("--max_output_len", type=int, default=256,
                             help="maximum num of wordpieces/summary. Used for training and testing")
@@ -284,7 +284,9 @@ class Summarizer(pl.LightningModule):
         parser.add_argument('--grad_ckpt', action='store_true', help='Enable gradient checkpointing to save memory')
         parser.add_argument("--attention_dropout", type=float, default=0.1, help="attention dropout")
         parser.add_argument("--attention_mode", type=str, default='sliding_chunks', help="Longformer attention mode")
-        parser.add_argument("--attention_window", type=int, default=512, help="Attention window")
+        parser.add_argument("--attention_window", type=int, default=128, help="Attention window")
+        parser.add_argument("--heat_kernel", type=bool, default=True)
+        parser.add_argument("--heat_kernel_order", type=int, default=4)
         parser.add_argument("--label_smoothing", type=float, default=0.0, required=False)
         parser.add_argument("--adafactor", action='store_true', help="Use adafactor optimizer")
 
