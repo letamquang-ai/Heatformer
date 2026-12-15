@@ -277,9 +277,9 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--max_input_len", type=int, default=16384,
                             help="maximum num of wordpieces/summary. Used for training and testing")
         parser.add_argument("--test", action='store_true', help="Test only, no training")
-        parser.add_argument("--model_path", type=str, default='allenai/led-large-16384',
+        parser.add_argument("--model_path", type=str, default='led-large-16384',
                             help="Path to the checkpoint directory or model name")
-        parser.add_argument("--tokenizer", type=str, default='allenai/led-large-16384')
+        parser.add_argument("--tokenizer", type=str, default='led-large-16384')
         parser.add_argument("--no_progress_bar", action='store_true', help="no progress bar. Good for printing")
         parser.add_argument("--fp32", type=bool, default=False, help="default is fp16")
         parser.add_argument("--debug", action='store_true', help="debug run")
