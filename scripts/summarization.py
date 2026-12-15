@@ -91,6 +91,9 @@ class Summarizer(pl.LightningModule):
             config.gradient_checkpointing = self.args.grad_ckpt
             config.attention_mode = self.args.attention_mode
             config.attention_window = [self.args.attention_window] * config.encoder_layers
+            config.heat_kernel = self.args.heat_kernel
+            config.heat_kernel_order = self.args.heat_kernel_order
+            config.theta = self.args.theta
             self.model = LongformerEncoderDecoderForConditionalGeneration.from_pretrained(
                 self.args.model_path, config=config)
         else:
