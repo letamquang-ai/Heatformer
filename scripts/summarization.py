@@ -253,11 +253,11 @@ class Summarizer(pl.LightningModule):
 
     @staticmethod
     def add_model_specific_args(parser, root_dir):
-        parser.add_argument("--save_dir", type=str, default='summarization')
+        parser.add_argument("--save_dir", type=str, default='summarization/seed_42')
         parser.add_argument("--save_prefix", type=str, default='test')
-        parser.add_argument("--batch_size", type=int, default=16, help="Batch size")
-        parser.add_argument("--grad_accum", type=int, default=1, help="number of gradient accumulation steps")
-        parser.add_argument("--gpus", type=int, default=-1,
+        parser.add_argument("--batch_size", type=int, default=4, help="Batch size")
+        parser.add_argument("--grad_accum", type=int, default=8, help="number of gradient accumulation steps")
+        parser.add_argument("--gpus", type=int, default=1,
                             help="Number of gpus. 0 for CPU")
         parser.add_argument("--warmup", type=int, default=1000, help="Number of warmup steps")
         parser.add_argument("--lr", type=float, default=3e-5, help="Maximum learning rate")
@@ -276,7 +276,7 @@ class Summarizer(pl.LightningModule):
                             help="Path to the checkpoint directory or model name")
         parser.add_argument("--tokenizer", type=str, default='facebook/bart-base')
         parser.add_argument("--no_progress_bar", action='store_true', help="no progress bar. Good for printing")
-        parser.add_argument("--fp32", action='store_true', help="default is fp16. Use --fp32 to switch to fp32")
+        parser.add_argument("--fp32", default=True, help="default is fp32")
         parser.add_argument("--debug", action='store_true', help="debug run")
         parser.add_argument("--resume_ckpt", type=str, help="Path of a checkpoint to resume from")
         parser.add_argument("--from_pretrained", type=str, default=None,
