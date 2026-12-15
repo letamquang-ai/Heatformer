@@ -85,7 +85,7 @@ class Summarizer(pl.LightningModule):
         self.hparams = params
         self.tokenizer = AutoTokenizer.from_pretrained(self.args.tokenizer, use_fast=True)
 
-        if 'long' in self.args.model_path:
+        if 'led' in self.args.model_path:
             config = LongformerEncoderDecoderConfig.from_pretrained(self.args.model_path)
             config.attention_dropout = self.args.attention_dropout
             config.gradient_checkpointing = self.args.grad_ckpt
