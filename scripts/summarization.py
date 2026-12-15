@@ -269,7 +269,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--disable_checkpointing", action='store_true', help="No logging or checkpointing")
         parser.add_argument("--max_output_len", type=int, default=256,
                             help="maximum num of wordpieces/summary. Used for training and testing")
-        parser.add_argument("--max_input_len", type=int, default=512,
+        parser.add_argument("--max_input_len", type=int, default=16384,
                             help="maximum num of wordpieces/summary. Used for training and testing")
         parser.add_argument("--test", action='store_true', help="Test only, no training")
         parser.add_argument("--model_path", type=str, default='facebook/bart-base',
@@ -286,7 +286,7 @@ class Summarizer(pl.LightningModule):
         parser.add_argument("--attention_mode", type=str, default='sliding_chunks', help="Longformer attention mode")
         parser.add_argument("--attention_window", type=int, default=128, help="Attention window")
         parser.add_argument("--heat_kernel", type=bool, default=True)
-        parser.add_argument("--heat_kernel_order", type=int, default=4)
+        parser.add_argument("--heat_kernel_order", type=int, default=8)
         parser.add_argument("--label_smoothing", type=float, default=0.0, required=False)
         parser.add_argument("--adafactor", action='store_true', help="Use adafactor optimizer")
 
